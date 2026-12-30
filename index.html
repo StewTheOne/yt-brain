@@ -598,6 +598,11 @@ function openModal(v) {
   document.getElementById("modal-content").innerHTML = `
     <h1>${escapeHtml(v.title)}</h1>
     <div class="modal-sub">${escapeHtml(v.channel)} · ${escapeHtml(v.published)} · ${escapeHtml(shortCat)}</div>
+    <div class="md-body">${renderMarkdown(v.summary)}</div>
+    <details class="transcript">
+      <summary>Full Transcript (${escapeHtml(v.source)})</summary>
+      <div class="transcript-text">${escapeHtml(v.transcript)}</div>
+    </details>
     <div class="ask-box">
       <h3>💬 Ask a Question About This Video</h3>
       <form id="ask-form" class="ask-row">
@@ -608,11 +613,6 @@ function openModal(v) {
       <div id="ask-status" class="ask-status"></div>
       <div id="ask-results" class="ask-results"></div>
     </div>
-    <div class="md-body">${renderMarkdown(v.summary)}</div>
-    <details class="transcript">
-      <summary>Full Transcript (${escapeHtml(v.source)})</summary>
-      <div class="transcript-text">${escapeHtml(v.transcript)}</div>
-    </details>
   `;
 
   const runSearch = () => {
