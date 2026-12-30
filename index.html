@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="YouTube Brain" />
+<title>YouTube AI Brain</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --surface: #131823;
+    --surface-2: #1b2232;
+    --border: #263044;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #6366f1;
+    --accent-2: #818cf8;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --rose: #f43f5e;
+    --sky: #38bdf8;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent-2); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Lock Screen */
+  #lock-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: radial-gradient(circle at top, #182038 0%, var(--bg) 60%);
+  }
+  .lock-card {
+    width: 100%;
+    max-width: 390px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px 26px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    text-align: center;
+  }
+  .lock-icon {
+    width: 54px; height: 54px;
+    margin: 0 auto 16px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--accent), #3b82f6);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+  }
+  .lock-card h1 { margin: 0 0 6px; font-size: 22px; }
+  .lock-card p { margin: 0 0 22px; color: var(--muted); font-size: 14px; }
+  .lock-input {
+    width: 100%;
+    padding: 13px 15px;
+    font-size: 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    margin-bottom: 12px;
+  }
+  .lock-input:focus { border-color: var(--accent); }
+  .remember-row {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--muted);
+    margin-bottom: 18px; text-align: left;
+  }
+  .btn-primary {
+    width: 100%;
+    padding: 13px;
+    font-size: 15px; font-weight: 600;
+    border: none; border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), #4f46e5);
+    color: #fff; cursor: pointer;
+  }
+  .btn-primary:active { transform: scale(0.99); }
+  .lock-err { color: var(--rose); font-size: 13px; margin-top: 12px; min-height: 18px; }
+
+  /* Main App */
+  #app { display: none; min-height: 100vh; }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(11, 14, 20, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 18px;
+  }
+  .header-inner {
+    max-width: 1240px; margin: 0 auto;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+  .brand-badge {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), #3b82f6);
+    display: flex; align-items: center; justify-content: center; font-size: 17px;
+  }
+  .brand h1 { margin: 0; font-size: 17px; font-weight: 700; }
+  .brand .meta { font-size: 12px; color: var(--muted); }
+  .search-wrap {
+    flex: 1 1 260px; max-width: 440px; position: relative;
+  }
+  .search-input {
+    width: 100%;
+    padding: 10px 14px 10px 36px;
+    font-size: 15px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-icon {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); font-size: 14px; pointer-events: none;
+  }
+  .btn-ghost {
+    padding: 8px 12px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--muted); font-size: 13px; cursor: pointer;
+  }
+  .btn-ghost:hover { color: var(--text); border-color: #3b4a68; }
+
+  /* Filter bar */
+  .filters {
+    max-width: 1240px; margin: 14px auto 0; padding: 0 18px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  }
+  .pills {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch; flex: 1 1 auto;
+  }
+  .pill {
+    white-space: nowrap;
+    padding: 7px 13px; border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted); font-size: 13px; font-weight: 500;
+    cursor: pointer;
+  }
+  .pill.active {
+    background: var(--accent); border-color: var(--accent); color: #fff;
+  }
+  .channel-select {
+    padding: 7px 12px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); font-size: 13px; max-width: 220px;
+  }
+
+  /* Grid */
+  main {
+    max-width: 1240px; margin: 18px auto 60px; padding: 0 18px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 18px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform .15s ease, border-color .15s ease;
+    display: flex; flex-direction: column;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .thumb-wrap { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
+  .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cat-tag {
+    position: absolute; top: 10px; left: 10px;
+    padding: 4px 9px; border-radius: 8px;
+    font-size: 11px; font-weight: 600;
+    background: rgba(11, 14, 20, 0.82);
+    backdrop-filter: blur(6px);
+    color: #fff; border: 1px solid rgba(255,255,255,0.14);
+  }
+  .card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .card-meta { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+  .card-title { margin: 0; font-size: 15px; font-weight: 650; line-height: 1.35; }
+  .card-tldr {
+    margin: 0; font-size: 13px; color: #cbd5e1;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .tags-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; padding-top: 6px; }
+  .tag {
+    font-size: 11px; padding: 2px 7px; border-radius: 6px;
+    background: var(--surface-2); color: var(--muted);
+  }
+  .empty { text-align: center; padding: 60px 20px; color: var(--muted); }
+
+  /* Reader Modal */
+  #modal {
+    display: none; position: fixed; inset: 0; z-index: 50;
+    background: rgba(5, 8, 13, 0.78);
+    backdrop-filter: blur(6px);
+    overflow-y: auto;
+    padding: 20px 14px;
+  }
+  .modal-card {
+    max-width: 820px; margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+  }
+  .modal-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: var(--surface); z-index: 2;
+  }
+  .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .action-btn {
+    padding: 7px 12px; border-radius: 9px; font-size: 13px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  }
+  .action-btn.yt { background: #dc2626; border-color: #dc2626; color: #fff; }
+  .action-btn.doc { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .modal-content { padding: 22px 24px 30px; }
+  .modal-content h1 { margin: 0 0 8px; font-size: 22px; line-height: 1.3; }
+  .modal-sub { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+  .md-body h2 { font-size: 17px; margin: 22px 0 8px; color: #fff; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .md-body h3 { font-size: 15px; margin: 16px 0 6px; color: var(--accent-2); }
+  .md-body p { margin: 8px 0; color: #e2e8f0; }
+  .md-body ul, .md-body ol { padding-left: 20px; margin: 8px 0; }
+  .md-body li { margin: 6px 0; color: #e2e8f0; }
+  .md-body strong { color: #fff; }
+  details.transcript {
+    margin-top: 24px; border: 1px solid var(--border);
+    border-radius: 12px; background: var(--bg); padding: 12px 16px;
+  }
+  details.transcript summary { cursor: pointer; font-weight: 600; color: var(--accent-2); }
+  .transcript-text {
+    margin-top: 12px; white-space: pre-wrap; font-size: 13px;
+    color: var(--muted); max-height: 420px; overflow-y: auto; line-height: 1.65;
+  }
+  @media (max-width: 600px) {
+    .modal-content { padding: 16px; }
+    .modal-content h1 { font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+  <div id="lock-screen">
+    <div class="lock-card">
+      <div class="lock-icon">🧠</div>
+      <h1>YouTube AI Brain</h1>
+      <p>Private encrypted knowledge base. Enter your passphrase to unlock.</p>
+      <form id="unlock-form">
+        <input id="pass-input" class="lock-input" type="password" placeholder="4-letter code" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required />
+        <label class="remember-row">
+          <input id="remember-box" type="checkbox" checked />
+          Remember on this device
+        </label>
+        <button class="btn-primary" type="submit">Unlock</button>
+      </form>
+      <div id="lock-err" class="lock-err"></div>
+    </div>
+  </div>
+
+  <div id="app">
+    <header>
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-badge">🧠</div>
+          <div>
+            <h1>YouTube AI Brain</h1>
+            <div id="header-meta" class="meta">Loading...</div>
+          </div>
+        </div>
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input id="search-input" class="search-input" type="search" placeholder="Search summaries & full transcripts..." />
+        </div>
+        <button id="lock-btn" class="btn-ghost" title="Lock">🔒 Lock</button>
+      </div>
+    </header>
+
+    <div class="filters">
+      <div id="pills" class="pills"></div>
+      <select id="channel-select" class="channel-select">
+        <option value="">All Channels</option>
+      </select>
+    </div>
+
+    <main>
+      <div id="grid" class="grid"></div>
+      <div id="empty" class="empty" style="display:none;">No matching videos found.</div>
+    </main>
+  </div>
+
+  <div id="modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-top">
+        <div id="modal-actions" class="modal-actions"></div>
+        <button id="close-modal" class="btn-ghost">✕ Close</button>
+      </div>
+      <div id="modal-content" class="modal-content"></div>
+    </div>
+  </div>
+
+<script>
+const STORAGE_KEY = "yt_brain_passphrase_v1";
+const CATEGORIES = [
+  "All",
+  "Business",
+  "Business/Restaurant Wingman",
+  "Business/FEAST Marketing",
+  "Business/DIY Glow Buddy",
+  "Business/SecureTech",
+  "Business/General Business",
+  "Personal"
+];
+const CAT_LABELS = {
+  "All": "All",
+  "Business": "All Business",
+  "Business/Restaurant Wingman": "Restaurant Wingman",
+  "Business/FEAST Marketing": "FEAST",
+  "Business/DIY Glow Buddy": "DIY Glow Buddy",
+  "Business/SecureTech": "SecureTech",
+  "Business/General Business": "General Business",
+  "Personal": "Personal"
+};
+
+let BRAIN = null;
+let activeCategory = "All";
+let activeChannel = "";
+let searchQuery = "";
+
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function decryptData(enc, passphrase) {
+  const encUtf8 = new TextEncoder().encode(passphrase);
+  const baseKey = await crypto.subtle.importKey("raw", encUtf8, "PBKDF2", false, ["deriveKey"]);
+  const aesKey = await crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: b64ToBytes(enc.salt), iterations: enc.iterations, hash: "SHA-256" },
+    baseKey,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["decrypt"]
+  );
+  const plainBuf = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: b64ToBytes(enc.iv) },
+    aesKey,
+    b64ToBytes(enc.ciphertext)
+  );
+  return JSON.parse(new TextDecoder().decode(plainBuf));
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function renderMarkdown(md) {
+  const lines = String(md || "").split("\n");
+  let html = "";
+  let inUl = false, inOl = false;
+  const closeLists = () => {
+    if (inUl) { html += "</ul>"; inUl = false; }
+    if (inOl) { html += "</ol>"; inOl = false; }
+  };
+  const inline = (s) => escapeHtml(s)
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*([^*]+)\*/g, "<em>$1</em>")
+    .replace(/`([^`]+)`/g, "<code>$1</code>");
+
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) { closeLists(); continue; }
+    if (line.startsWith("### ")) { closeLists(); html += `<h3>${inline(line.slice(4))}</h3>`; }
+    else if (line.startsWith("## ")) { closeLists(); html += `<h2>${inline(line.slice(3))}</h2>`; }
+    else if (line.startsWith("# ")) { closeLists(); html += `<h2>${inline(line.slice(2))}</h2>`; }
+    else if (line.startsWith("- ") || line.startsWith("* ")) {
+      if (inOl) { html += "</ol>"; inOl = false; }
+      if (!inUl) { html += "<ul>"; inUl = true; }
+      html += `<li>${inline(line.slice(2))}</li>`;
+    } else if (/^\d+\.\s+/.test(line)) {
+      if (inUl) { html += "</ul>"; inUl = false; }
+      if (!inOl) { html += "<ol>"; inOl = true; }
+      html += `<li>${inline(line.replace(/^\d+\.\s+/, ""))}</li>`;
+    } else {
+      closeLists();
+      html += `<p>${inline(line)}</p>`;
+    }
+  }
+  closeLists();
+  return html;
+}
+
+function renderApp() {
+  document.getElementById("header-meta").textContent =
+    `${BRAIN.count} summarized videos · Updated ${BRAIN.generated_at}`;
+
+  // Pills
+  const pillsEl = document.getElementById("pills");
+  pillsEl.innerHTML = "";
+  for (const cat of CATEGORIES) {
+    const btn = document.createElement("button");
+    btn.className = "pill" + (activeCategory === cat ? " active" : "");
+    btn.textContent = CAT_LABELS[cat] || cat;
+    btn.onclick = () => { activeCategory = cat; renderApp(); };
+    pillsEl.appendChild(btn);
+  }
+
+  // Channel dropdown
+  const chSel = document.getElementById("channel-select");
+  if (chSel.options.length <= 1) {
+    const channels = [...new Set(BRAIN.videos.map(v => v.channel))].sort();
+    for (const ch of channels) {
+      const opt = document.createElement("option");
+      opt.value = ch; opt.textContent = ch;
+      chSel.appendChild(opt);
+    }
+  }
+
+  const q = searchQuery.trim().toLowerCase();
+  const filtered = BRAIN.videos.filter(v => {
+    if (activeCategory === "Business" && !v.category.startsWith("Business")) return false;
+    else if (activeCategory !== "All" && activeCategory !== "Business" && v.category !== activeCategory) return false;
+    if (activeChannel && v.channel !== activeChannel) return false;
+    if (q) {
+      const hay = `${v.title} ${v.channel} ${v.category} ${(v.tags || []).join(" ")} ${v.tldr} ${v.summary} ${v.transcript}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const grid = document.getElementById("grid");
+  const empty = document.getElementById("empty");
+  grid.innerHTML = "";
+  empty.style.display = filtered.length ? "none" : "block";
+
+  for (const v of filtered) {
+    const card = document.createElement("article");
+    card.className = "card";
+    card.onclick = () => openModal(v);
+    const shortCat = CAT_LABELS[v.category] || v.category;
+    const tagsHtml = (v.tags || []).slice(0, 4).map(t => `<span class="tag">#${escapeHtml(t)}</span>`).join("");
+    card.innerHTML = `
+      <div class="thumb-wrap">
+        <img src="${escapeHtml(v.thumb)}" alt="" loading="lazy" />
+        <span class="cat-tag">${escapeHtml(shortCat)}</span>
+      </div>
+      <div class="card-body">
+        <div class="card-meta"><span>${escapeHtml(v.channel)}</span><span>${escapeHtml(v.published)}</span></div>
+        <h2 class="card-title">${escapeHtml(v.title)}</h2>
+        <p class="card-tldr">${escapeHtml(v.tldr)}</p>
+        <div class="tags-row">${tagsHtml}</div>
+      </div>`;
+    grid.appendChild(card);
+  }
+}
+
+function openModal(v) {
+  const actions = document.getElementById("modal-actions");
+  actions.innerHTML = `
+    <a class="action-btn yt" href="${escapeHtml(v.url)}" target="_blank" rel="noopener">▶ Watch on YouTube</a>
+    ${v.doc_url ? `<a class="action-btn doc" href="${escapeHtml(v.doc_url)}" target="_blank" rel="noopener">📄 Open Google Doc</a>` : ""}
+  `;
+  const shortCat = CAT_LABELS[v.category] || v.category;
+  document.getElementById("modal-content").innerHTML = `
+    <h1>${escapeHtml(v.title)}</h1>
+    <div class="modal-sub">${escapeHtml(v.channel)} · ${escapeHtml(v.published)} · ${escapeHtml(shortCat)}</div>
+    <div class="md-body">${renderMarkdown(v.summary)}</div>
+    <details class="transcript">
+      <summary>Full Transcript (${escapeHtml(v.source)})</summary>
+      <div class="transcript-text">${escapeHtml(v.transcript)}</div>
+    </details>
+  `;
+  document.getElementById("modal").style.display = "block";
+  document.body.style.overflow = "hidden";
+}
+
+function closeModal() {
+  document.getElementById("modal").style.display = "none";
+  document.body.style.overflow = "";
+}
+
+document.getElementById("close-modal").onclick = closeModal;
+document.getElementById("modal").onclick = (e) => { if (e.target.id === "modal") closeModal(); };
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+document.getElementById("search-input").oninput = (e) => { searchQuery = e.target.value; renderApp(); };
+document.getElementById("channel-select").onchange = (e) => { activeChannel = e.target.value; renderApp(); };
+document.getElementById("lock-btn").onclick = () => {
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+};
+
+async function tryUnlock(passphrase, remember) {
+  const errEl = document.getElementById("lock-err");
+  errEl.textContent = "";
+  try {
+    const resp = await fetch("data.enc.json?t=" + Date.now());
+    if (!resp.ok) throw new Error("Could not load encrypted data.");
+    const enc = await resp.json();
+    BRAIN = await decryptData(enc, passphrase);
+    if (remember) localStorage.setItem(STORAGE_KEY, passphrase);
+    document.getElementById("lock-screen").style.display = "none";
+    document.getElementById("app").style.display = "block";
+    renderApp();
+  } catch (err) {
+    errEl.textContent = "Incorrect passphrase. Try again.";
+    localStorage.removeItem(STORAGE_KEY);
+  }
+}
+
+document.getElementById("unlock-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const pass = document.getElementById("pass-input").value.trim().toLowerCase();
+  const rem = document.getElementById("remember-box").checked;
+  if (pass) await tryUnlock(pass, rem);
+};
+
+window.addEventListener("DOMContentLoaded", async () => {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) await tryUnlock(saved, true);
+});
+</script>
+</body>
+</html>
