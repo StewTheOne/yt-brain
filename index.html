@@ -324,23 +324,27 @@
 const STORAGE_KEY = "yt_brain_passphrase_v1";
 const CATEGORIES = [
   "All",
-  "Business",
-  "Business/Restaurant Wingman",
-  "Business/FEAST Marketing",
-  "Business/DIY Glow Buddy",
-  "Business/SecureTech",
-  "Business/General Business",
-  "Personal"
+  "Restaurant & Local Marketing",
+  "GoHighLevel & SaaS",
+  "AI, Automation & Tools",
+  "Agency Growth, Ads & Marketing",
+  "Finance, E-Comm & Online Money",
+  "Aesthetics & Skincare",
+  "Health, Longevity & Regenerative",
+  "Mind, Consciousness & Braintech",
+  "Cooking, Distilling & Misc"
 ];
 const CAT_LABELS = {
   "All": "All",
-  "Business": "All Business",
-  "Business/Restaurant Wingman": "Restaurant Wingman",
-  "Business/FEAST Marketing": "FEAST",
-  "Business/DIY Glow Buddy": "DIY Glow Buddy",
-  "Business/SecureTech": "SecureTech",
-  "Business/General Business": "General Business",
-  "Personal": "Personal"
+  "Restaurant & Local Marketing": "Restaurant & Local",
+  "GoHighLevel & SaaS": "GoHighLevel & SaaS",
+  "AI, Automation & Tools": "AI & Automation",
+  "Agency Growth, Ads & Marketing": "Agency & Ads",
+  "Finance, E-Comm & Online Money": "Finance & E-Comm",
+  "Aesthetics & Skincare": "Aesthetics & Skincare",
+  "Health, Longevity & Regenerative": "Health & Longevity",
+  "Mind, Consciousness & Braintech": "Mind & Braintech",
+  "Cooking, Distilling & Misc": "Cooking & Misc"
 };
 
 let BRAIN = null;
@@ -444,8 +448,7 @@ function renderApp() {
 
   const q = searchQuery.trim().toLowerCase();
   const filtered = BRAIN.videos.filter(v => {
-    if (activeCategory === "Business" && !v.category.startsWith("Business")) return false;
-    else if (activeCategory !== "All" && activeCategory !== "Business" && v.category !== activeCategory) return false;
+    if (activeCategory !== "All" && v.category !== activeCategory) return false;
     if (activeChannel && v.channel !== activeChannel) return false;
     if (q) {
       const hay = `${v.title} ${v.channel} ${v.category} ${(v.tags || []).join(" ")} ${v.tldr} ${v.summary} ${v.transcript}`.toLowerCase();
