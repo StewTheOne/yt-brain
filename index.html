@@ -357,7 +357,7 @@
   .ask-status { font-size: 13.5px; font-weight: 600; color: var(--green); margin-top: 10px; min-height: 18px; }
   .modal-footer-del {
     margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border);
-    display: flex; justify-content: flex-end;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
   }
 
   @media (max-width: 600px) {
@@ -749,11 +749,13 @@ function openModal(v) {
       <div id="ask-results" class="ask-results"></div>
     </div>
     <div class="modal-footer-del">
+      <button id="modal-close-bottom-btn" class="btn-ghost" type="button">✕ Close</button>
       ${isDel
         ? `<button id="modal-restore-btn" class="action-btn restore" type="button">↩ Restore to Feed</button>`
         : `<button id="modal-del-btn" class="action-btn del" type="button">🗑 Delete from Feed</button>`}
     </div>
   `;
+  document.getElementById("modal-close-bottom-btn").onclick = closeModal;
   const mDel = document.getElementById("modal-del-btn");
   if (mDel) mDel.onclick = () => deleteVideo(v.id);
   const mRes = document.getElementById("modal-restore-btn");
