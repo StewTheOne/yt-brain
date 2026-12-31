@@ -208,10 +208,37 @@
     margin: 0; font-size: 14.5px; color: var(--text-body); line-height: 1.55;
     display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
   }
-  .tags-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 8px; }
+  .tags-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; padding-top: 8px; }
   .tag {
     font-size: 12px; font-weight: 500; padding: 3px 8px; border-radius: 6px;
     background: var(--surface-2); color: var(--muted);
+  }
+  .card-del-btn {
+    margin-left: auto;
+    padding: 4px 8px; border-radius: 7px;
+    border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-size: 13px; cursor: pointer;
+  }
+  .card-del-btn:hover { background: #ffe4e6; color: var(--rose); border-color: #fecdd3; }
+  .action-btn.del { background: #fff; border-color: #fecdd3; color: var(--rose); }
+  .action-btn.del:hover { background: #ffe4e6; }
+  .action-btn.restore { background: #ecfdf5; border-color: #a7f3d0; color: var(--green); }
+  .btn-ghost.active-trash { background: #ffe4e6; border-color: #fecdd3; color: var(--rose); }
+  .trash-banner {
+    max-width: 1240px; margin: 14px auto 0; padding: 12px 18px;
+    display: none; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    background: #fff1f2; border: 1px solid #fecdd3; border-radius: 12px;
+    font-size: 14px; color: #881337;
+  }
+  #toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+    z-index: 80; display: none; align-items: center; gap: 12px;
+    background: #111827; color: #fff; padding: 12px 18px; border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.3); font-size: 14px; font-weight: 500;
+  }
+  #toast button {
+    background: #4f46e5; color: #fff; border: none; border-radius: 8px;
+    padding: 5px 11px; font-size: 13px; font-weight: 600; cursor: pointer;
   }
   .empty { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 16px; }
 
@@ -368,9 +395,18 @@
           <span class="search-icon">🔍</span>
           <input id="search-input" class="search-input" type="search" placeholder="Search summaries & full transcripts..." />
         </div>
+        <button id="trash-btn" class="btn-ghost" style="display:none;" title="View deleted videos">🗑 Trash (0)</button>
         <button id="lock-btn" class="btn-ghost" title="Lock">🔒 Lock</button>
       </div>
     </header>
+
+    <div id="trash-banner" class="trash-banner">
+      <span><strong>Trash view:</strong> Click any card to restore it, or copy IDs to permanently purge across all devices.</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="copy-deleted-btn" class="btn-ghost" type="button">📋 Copy Deleted IDs</button>
+        <button id="exit-trash-btn" class="btn-ghost" type="button">← Back to Feed</button>
+      </div>
+    </div>
 
     <div class="filters">
       <div id="pills" class="pills"></div>
@@ -395,8 +431,14 @@
     </div>
   </div>
 
+  <div id="toast">
+    <span id="toast-msg">Removed from feed</span>
+    <button id="toast-undo" type="button">Undo</button>
+  </div>
+
 <script>
 const STORAGE_KEY = "yt_brain_passphrase_v1";
+const DELETED_KEY = "yt_brain_deleted_ids_v1";
 const CATEGORIES = [
   "All",
   "Restaurant & Local Marketing",
@@ -426,6 +468,44 @@ let BRAIN = null;
 let activeCategory = "All";
 let activeChannel = "";
 let searchQuery = "";
+let viewingTrash = false;
+let lastDeletedId = null;
+let toastTimer = null;
+
+function getDeletedSet() {
+  try { return new Set(JSON.parse(localStorage.getItem(DELETED_KEY) || "[]")); }
+  catch { return new Set(); }
+}
+function saveDeletedSet(set) {
+  localStorage.setItem(DELETED_KEY, JSON.stringify([...set]));
+}
+function showToast(msg, undoId) {
+  const el = document.getElementById("toast");
+  document.getElementById("toast-msg").textContent = msg;
+  const undoBtn = document.getElementById("toast-undo");
+  lastDeletedId = undoId || null;
+  undoBtn.style.display = undoId ? "inline-block" : "none";
+  el.style.display = "flex";
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.display = "none"; }, 5000);
+}
+function deleteVideo(videoId) {
+  const del = getDeletedSet();
+  del.add(videoId);
+  saveDeletedSet(del);
+  closeModal();
+  renderApp();
+  showToast("Removed from feed", videoId);
+}
+function restoreVideo(videoId) {
+  const del = getDeletedSet();
+  del.delete(videoId);
+  saveDeletedSet(del);
+  if (del.size === 0) viewingTrash = false;
+  closeModal();
+  renderApp();
+  showToast("Restored to feed", null);
+}
 
 function b64ToBytes(b64) {
   const bin = atob(b64);
@@ -553,8 +633,22 @@ function answerFromTranscript(video, question) {
 }
 
 function renderApp() {
+  const deleted = getDeletedSet();
+  const activeCount = BRAIN.videos.filter(v => !deleted.has(v.id)).length;
+  const trashCount = BRAIN.videos.length - activeCount;
+
   document.getElementById("header-meta").textContent =
-    `${BRAIN.count} summarized videos · Updated ${BRAIN.generated_at}`;
+    `${activeCount} videos · Updated ${BRAIN.generated_at}`;
+
+  const trashBtn = document.getElementById("trash-btn");
+  if (trashCount > 0 || viewingTrash) {
+    trashBtn.style.display = "inline-block";
+    trashBtn.textContent = viewingTrash ? `← Feed (${activeCount})` : `🗑 Trash (${trashCount})`;
+    trashBtn.classList.toggle("active-trash", viewingTrash);
+  } else {
+    trashBtn.style.display = "none";
+  }
+  document.getElementById("trash-banner").style.display = viewingTrash ? "flex" : "none";
 
   // Pills
   const pillsEl = document.getElementById("pills");
@@ -580,6 +674,8 @@ function renderApp() {
 
   const q = searchQuery.trim().toLowerCase();
   const filtered = BRAIN.videos.filter(v => {
+    const isDel = deleted.has(v.id);
+    if (viewingTrash ? !isDel : isDel) return false;
     if (activeCategory !== "All" && v.category !== activeCategory) return false;
     if (activeChannel && v.channel !== activeChannel) return false;
     if (q) {
@@ -593,13 +689,17 @@ function renderApp() {
   const empty = document.getElementById("empty");
   grid.innerHTML = "";
   empty.style.display = filtered.length ? "none" : "block";
+  empty.textContent = viewingTrash ? "Trash is empty." : "No matching videos found.";
 
   for (const v of filtered) {
     const card = document.createElement("article");
     card.className = "card";
     card.onclick = () => openModal(v);
     const shortCat = CAT_LABELS[v.category] || v.category;
-    const tagsHtml = (v.tags || []).slice(0, 4).map(t => `<span class="tag">#${escapeHtml(t)}</span>`).join("");
+    const tagsHtml = (v.tags || []).slice(0, 3).map(t => `<span class="tag">#${escapeHtml(t)}</span>`).join("");
+    const actionBtnHtml = viewingTrash
+      ? `<button class="card-del-btn" data-restore="${escapeHtml(v.id)}" title="Restore">↩ Restore</button>`
+      : `<button class="card-del-btn" data-del="${escapeHtml(v.id)}" title="Delete from feed">🗑</button>`;
     card.innerHTML = `
       <div class="thumb-wrap">
         <img src="${escapeHtml(v.thumb)}" alt="" loading="lazy" />
@@ -609,18 +709,30 @@ function renderApp() {
         <div class="card-meta"><span>${escapeHtml(v.channel)}</span><span>${escapeHtml(v.published)}</span></div>
         <h2 class="card-title">${escapeHtml(v.title)}</h2>
         <p class="card-tldr">${escapeHtml(v.tldr)}</p>
-        <div class="tags-row">${tagsHtml}</div>
+        <div class="tags-row">${tagsHtml}${actionBtnHtml}</div>
       </div>`;
+    const delEl = card.querySelector("[data-del]");
+    if (delEl) delEl.onclick = (e) => { e.stopPropagation(); deleteVideo(v.id); };
+    const resEl = card.querySelector("[data-restore]");
+    if (resEl) resEl.onclick = (e) => { e.stopPropagation(); restoreVideo(v.id); };
     grid.appendChild(card);
   }
 }
 
 function openModal(v) {
+  const isDel = getDeletedSet().has(v.id);
   const actions = document.getElementById("modal-actions");
   actions.innerHTML = `
     <a class="action-btn yt" href="${escapeHtml(v.url)}" target="_blank" rel="noopener">▶ Watch on YouTube</a>
-    ${v.doc_url ? `<a class="action-btn doc" href="${escapeHtml(v.doc_url)}" target="_blank" rel="noopener">📄 Open Google Doc</a>` : ""}
+    ${v.doc_url ? `<a class="action-btn doc" href="${escapeHtml(v.doc_url)}" target="_blank" rel="noopener">📄 Google Doc</a>` : ""}
+    ${isDel
+      ? `<button id="modal-restore-btn" class="action-btn restore" type="button">↩ Restore</button>`
+      : `<button id="modal-del-btn" class="action-btn del" type="button">🗑 Delete</button>`}
   `;
+  const mDel = document.getElementById("modal-del-btn");
+  if (mDel) mDel.onclick = () => deleteVideo(v.id);
+  const mRes = document.getElementById("modal-restore-btn");
+  if (mRes) mRes.onclick = () => restoreVideo(v.id);
   const shortCat = CAT_LABELS[v.category] || v.category;
   document.getElementById("modal-content").innerHTML = `
     <h1>${escapeHtml(v.title)}</h1>
@@ -699,6 +811,28 @@ document.getElementById("channel-select").onchange = (e) => { activeChannel = e.
 document.getElementById("lock-btn").onclick = () => {
   localStorage.removeItem(STORAGE_KEY);
   location.reload();
+};
+document.getElementById("trash-btn").onclick = () => {
+  viewingTrash = !viewingTrash;
+  renderApp();
+};
+document.getElementById("exit-trash-btn").onclick = () => {
+  viewingTrash = false;
+  renderApp();
+};
+document.getElementById("toast-undo").onclick = () => {
+  if (lastDeletedId) restoreVideo(lastDeletedId);
+};
+document.getElementById("copy-deleted-btn").onclick = async () => {
+  const ids = [...getDeletedSet()];
+  if (!ids.length) return;
+  const text = `Purge these video IDs from YouTube AI Brain: ${ids.join(", ")}`;
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(`Copied ${ids.length} IDs — paste to Antigravity to permanently purge`, null);
+  } catch {
+    prompt("Copy these deleted IDs:", text);
+  }
 };
 
 async function tryUnlock(passphrase, remember) {
