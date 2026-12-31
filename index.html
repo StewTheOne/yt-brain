@@ -143,10 +143,10 @@
   }
   .btn-ghost:hover { background: var(--surface-2); border-color: #cbd5e1; }
 
-  /* Filter bar */
+  /* Filter bar (sticky inside header) */
   .filters {
-    max-width: 1240px; margin: 16px auto 0; padding: 0 18px;
-    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    max-width: 1240px; margin: 10px auto 0; padding: 0;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
   }
   .pills {
     display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;
@@ -398,6 +398,12 @@
         <button id="trash-btn" class="btn-ghost" style="display:none;" title="View deleted videos">🗑 Trash (0)</button>
         <button id="lock-btn" class="btn-ghost" title="Lock">🔒 Lock</button>
       </div>
+      <div class="filters">
+        <div id="pills" class="pills"></div>
+        <select id="channel-select" class="channel-select">
+          <option value="">All Channels</option>
+        </select>
+      </div>
     </header>
 
     <div id="trash-banner" class="trash-banner">
@@ -406,13 +412,6 @@
         <button id="copy-deleted-btn" class="btn-ghost" type="button">📋 Copy Deleted IDs</button>
         <button id="exit-trash-btn" class="btn-ghost" type="button">← Back to Feed</button>
       </div>
-    </div>
-
-    <div class="filters">
-      <div id="pills" class="pills"></div>
-      <select id="channel-select" class="channel-select">
-        <option value="">All Channels</option>
-      </select>
     </div>
 
     <main>
